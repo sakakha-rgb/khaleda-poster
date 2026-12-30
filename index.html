@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>নিজের ছবি দিয়ে পোস্টার তৈরি করুন</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#081a36;color:#fff;font-family:system-ui,"Noto Sans Bengali",sans-serif}
+main{max-width:980px;margin:auto;padding:24px 16px 44px}.intro{text-align:center;margin-bottom:20px}
+h1{font-size:clamp(22px,4vw,34px);margin:0 0 8px}.intro p{color:#c8d5e8;margin:0}
+.layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(260px,.85fr);gap:22px;align-items:start}
+.preview{background:#10294e;border:1px solid #34517b;border-radius:18px;padding:12px}
+#poster{display:block;width:100%;height:auto;border-radius:10px;background:#18365f}
+.panel{background:#10294e;border:1px solid #34517b;border-radius:18px;padding:20px}
+label{display:block;font-weight:650;margin:14px 0 7px}input[type=file]{width:100%;padding:12px;background:#091d3a;border:1px solid #48658c;border-radius:10px;color:#fff}
+input[type=range]{width:100%;accent-color:#e9b94f}button{width:100%;border:0;border-radius:11px;padding:14px 16px;font-size:16px;font-weight:750;cursor:pointer;margin-top:16px}
+#download{background:linear-gradient(90deg,#f8d77b,#e5a72e);color:#17213a}.secondary{background:#203e68;color:#fff}
+.hint{font-size:13px;line-height:1.6;color:#bdcce0;margin-top:14px}
+@media(max-width:720px){.layout{grid-template-columns:1fr}.preview{order:0}.panel{order:1}}
+</style>
+</head>
+<body>
+<main>
+ <header class="intro"><h1>নিজের ছবি দিয়ে পোস্টার তৈরি করুন</h1><p>ছবি আপলোড করুন, পজিশন ঠিক করুন, তারপর পোস্টার ডাউনলোড করুন।</p></header>
+ <section class="layout">
+  <div class="preview"><canvas id="poster" width="1248" height="1248" aria-label="পোস্টার প্রিভিউ"></canvas></div>
+  <div class="panel">
+   <label for="photo">আপনার ছবি নির্বাচন করুন</label>
+   <input id="photo" type="file" accept="image/*">
+   <label for="zoom">ছবির Zoom: <span id="zoomVal">100%</span></label>
+   <input id="zoom" type="range" min="60" max="220" value="100">
+   <label for="xpos">ডানে / বামে</label>
+   <input id="xpos" type="range" min="-250" max="250" value="0">
+   <label for="ypos">উপরে / নিচে</label>
+   <input id="ypos" type="range" min="-250" max="250" value="0">
+   <button id="download">পোস্টার ডাউনলোড করুন (PNG)</button>
+   <button id="reset" class="secondary">রিসেট</button>
+   <p class="hint">আপনার ছবি এই ব্রাউজারেই প্রসেস হয়। কোনো সার্ভারে আপলোড বা সংরক্ষণ করা হয় না। ভালো ফলের জন্য সামনের দিকের পরিষ্কার পোর্ট্রেট ছবি ব্যবহার করুন।</p>
+  </div>
+ </section>
+</main>
+<script>
+const canvas=document.getElementById('poster'),ctx=canvas.getContext('2d');
+const photoInput=document.getElementById('photo'),zoom=document.getElementById('zoom'),
+xpos=document.getElementById('xpos'),ypos=document.getElementById('ypos'),
+zoomVal=document.getElementById('zoomVal');
+const frame=new Image();frame.src='frame.png';
+let userPhoto=null;
+function draw(){
+ ctx.clearRect(0,0,1248,1248);
+ ctx.fillStyle='#09244b';ctx.fillRect(0,0,1248,1248);
+ if(userPhoto){
+   // Photo is clipped to the inner circular portrait opening.
+   ctx.save();
+   ctx.beginPath();ctx.ellipse(624,494,478,440,0,0,Math.PI*2);ctx.clip();
+   const scale=Math.max(956/userPhoto.width,880/userPhoto.height)*(Number(zoom.value)/100);
+   const dw=userPhoto.width*scale,dh=userPhoto.height*scale;
+   const dx=(1248-dw)/2+Number(xpos.value),dy=(988-dh)/2+Number(ypos.value);
+   ctx.drawImage(userPhoto,dx,dy,dw,dh);
+   ctx.restore();
+ }
+ if(frame.complete&&frame.naturalWidth)ctx.drawImage(frame,0,0,1248,1248);
+ zoomVal.textContent=zoom.value+'%';
+}
+frame.onload=draw;
+photoInput.addEventListener('change',e=>{
+ const file=e.target.files&&e.target.files[0];if(!file)return;
+ if(!file.type.startsWith('image/')){alert('অনুগ্রহ করে একটি ছবি নির্বাচন করুন।');return;}
+ const url=URL.createObjectURL(file),img=new Image();
+ img.onload=()=>{userPhoto=img;URL.revokeObjectURL(url);draw()};
+ img.onerror=()=>{URL.revokeObjectURL(url);alert('ছবিটি খোলা যায়নি। অন্য ছবি চেষ্টা করুন।')};
+ img.src=url;
+});
+[zoom,xpos,ypos].forEach(el=>el.addEventListener('input',draw));
+document.getElementById('reset').addEventListener('click',()=>{
+ zoom.value=100;xpos.value=0;ypos.value=0;draw();
+});
+document.getElementById('download').addEventListener('click',()=>{
+ if(!userPhoto){alert('আগে আপনার ছবি আপলোড করুন।');return;}
+ const a=document.createElement('a');a.download='begum-khaleda-zia-photo-poster.png';
+ a.href=canvas.toDataURL('image/png');a.click();
+});
+draw();
+</script>
+</body>
+</html>
